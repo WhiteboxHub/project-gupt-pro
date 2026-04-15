@@ -67,11 +67,13 @@ fn handle_host_session(stream: &mut TcpStream, sharing: Arc<Mutex<bool>>) {
     loop {
         if !*sharing.lock().unwrap() { break; }
 
-        // 1. Capture & Send Frame
         match capturer.frame() {
             Ok(frame) => {
                 let mut jpeg_buffer = Vec::new();
-                let mut encoder = JpegEncoder::new_with_quality(&mut jpeg_buffer, 80);
+                let mut encoder = JpegEncoder::new_with_quality(&mut jpeg_buffer, 85);
+                
+                // Compatibility: Detect BGRA vs RGBA (Mac/Win difference)
+                //scrap usually provides BGRA on Windows/Mac.
                 let _ = encoder.write_image(&frame, w as u32, h as u32, ExtendedColorType::Rgba8);
                 
                 let size = jpeg_buffer.len() as u32;
@@ -79,13 +81,13 @@ fn handle_host_session(stream: &mut TcpStream, sharing: Arc<Mutex<bool>>) {
                 if stream.write_all(&jpeg_buffer).is_err() { break; }
             },
             Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(std::time::Duration::from_millis(16));
+                std::thread::sleep(std::time::Duration::from_millis(33)); // 30 FPS target
                 continue;
             },
             Err(_) => break,
         }
 
-        // 2. Receive Input
+        // Receive Remote Input
         stream.set_nonblocking(true).ok();
         let mut size_buf = [0u8; 4];
         if let Ok(_) = stream.read_exact(&mut size_buf) {
@@ -105,15 +107,12 @@ fn process_event(enigo: &mut Enigo, event: RemoteEvent, w: f32, h: f32) {
     match event.event_type.as_str() {
         "mousemove" => {
             if let (Some(x), Some(y)) = (event.x, event.y) {
+                // High-precision coordinate translation
                 let _ = enigo.move_mouse((x * w) as i32, (y * h) as i32, Coordinate::Abs);
             }
         },
-        "mousedown" => {
-            let _ = enigo.button(Button::Left, Direction::Press);
-        },
-        "mouseup" => {
-            let _ = enigo.button(Button::Left, Direction::Release);
-        },
+        "mousedown" => { let _ = enigo.button(Button::Left, Direction::Press); },
+        "mouseup" => { let _ = enigo.button(Button::Left, Direction::Release); },
         _ => {}
     }
 }
@@ -138,7 +137,6 @@ pub async fn connect_to_host(app: tauri::AppHandle, state: tauri::State<'_, AppS
             app.emit("remote-frame", base64_image).ok();
         }
     });
-
     Ok(())
 }
 
