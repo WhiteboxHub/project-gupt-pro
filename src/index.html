@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gupt Pro</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div id="app">
+    <!-- Remote Viewport -->
+    <div id="remote-container" class="remote-view" style="display:none;">
+        <div class="remote-header">
+            <span>Remote Session Live</span>
+            <button onclick="location.reload()" class="close-btn">End Session</button>
+        </div>
+        <img id="remote-screen" alt="Remote Desktop" />
+    </div>
+
+    <!-- Main Entry UI -->
+    <div class="container">
+      <h1>Gupt Pro</h1>
+      <p class="subtitle">Secure Native Remote Desktop</p>
+
+      <div class="mode-selector">
+        <button id="btn-host" class="mode-btn active">Host Screen</button>
+        <button id="btn-client" class="mode-btn">View Remote</button>
+      </div>
+
+      <div id="host-section" class="active-view">
+        <div class="input-group">
+          <label>My Connection IP (Tell the Client)</label>
+          <input type="text" id="host-status" value="Detecting IP..." readonly />
+        </div>
+        <button id="launch-host" class="launch-btn">Start Sharing</button>
+      </div>
+
+      <div id="client-section" style="display:none">
+        <div class="input-group">
+          <label>Remote Host IP Address</label>
+          <input type="text" id="session-id" placeholder="Ex: 192.168.0.68" />
+        </div>
+        <button id="launch-client" class="launch-btn">Connect Now</button>
+      </div>
+
+      <p id="system-msg" style="margin-top: 20px; font-size: 12px; color: var(--text-sub)"></p>
+    </div>
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+
+</html>
